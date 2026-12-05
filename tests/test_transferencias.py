@@ -47,3 +47,21 @@ def test_monto_invalido_se_rechaza(api, base, saldo, nueva_cuenta, monto):
     detalle = f"codigo={r.status_code} cuerpo={r.text[:200]} antes={antes} despues={despues}"
     assert despues == antes, detalle
     assert 400 <= r.status_code < 500, detalle
+
+
+@pytest.mark.parametrize("campo", [
+    pytest.param("fromAccountId", id="origen-inexistente"),
+    pytest.param("toAccountId", id="destino-inexistente"),
+])
+def test_cuenta_inexistente_se_rechaza(api, base, saldo, nueva_cuenta, campo):
+    origen, destino = nueva_cuenta(), nueva_cuenta()
+    antes = (saldo(origen), saldo(destino))
+    params = {"fromAccountId": origen, "toAccountId": destino, "amount": "10"}
+    params[campo] = 999999999
+
+    r = api.post(f"{base}/transfer", params=params, timeout=30)
+
+    despues = (saldo(origen), saldo(destino))
+    detalle = f"codigo={r.status_code} cuerpo={r.text[:200]} antes={antes} despues={despues}"
+    assert despues == antes, detalle
+    assert 400 <= r.status_code < 500, detalle
