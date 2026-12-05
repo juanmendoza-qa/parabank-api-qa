@@ -4,5 +4,52 @@ Pruebas de API de transferencias y saldos sobre ParaBank en Docker.
 
 ## Levantar el entorno
 
-    docker run -d --name parabank -p 8080:8080 parasoft/parabank
-    curl.exe -X POST http://localhost:8080/parabank/services/bank/initializeDB
+```powershell
+docker run -d --name parabank -p 8080:8080 parasoft/parabank
+curl.exe -X POST http://localhost:8080/parabank/services/bank/initializeDB
+```
+
+Documentación de la API: http://localhost:8080/parabank/api-docs/index.html
+
+## Ejecutar las pruebas
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pytest -v
+```
+
+Las pruebas reinician los datos de ParaBank (`initializeDB`). Usar solo contra un entorno local o de pruebas.
+
+## Cobertura
+
+| Área | Casos |
+|---|---|
+| Transferencia válida | El saldo sale del origen y entra al destino |
+| Montos inválidos | Cero, negativo, mayor que el saldo, no numérico |
+| Cuentas inexistentes | Origen y destino |
+| Consistencia | Saldos, suma total y movimientos Debit/Credit (un centavo, decimales, saldo completo) |
+
+Resultado actual: 7 passed, 3 xfailed.
+
+## Defectos encontrados
+
+| Issue | Defecto |
+|---|---|
+| [#1](https://github.com/juanmendoza-qa/parabank-api-qa/issues/1) | Un monto negativo invierte la dirección del dinero |
+| [#2](https://github.com/juanmendoza-qa/parabank-api-qa/issues/2) | Acepta transferir más que el saldo disponible |
+| [#3](https://github.com/juanmendoza-qa/parabank-api-qa/issues/3) | Acepta una transferencia de monto cero |
+
+Están marcados como `xfail(strict=True)`: no rompen el pipeline, pero si se corrigen, la prueba avisa para quitar la marca.
+
+Supuesto: las cuentas no permiten sobregiro. No se contó con una especificación de negocio que lo confirme.
+
+## Observaciones
+
+- La especificación OpenAPI declara solo respuestas `default`, sin códigos de éxito ni de error.
+- La respuesta de login incluye el `ssn` del cliente sin enmascarar.
+
+## Pipeline
+
+GitHub Actions levanta ParaBank en Docker, espera a que la API responda, ejecuta las pruebas y sube el reporte JUnit. Corre en cada pull request y en cada push a `main`.
