@@ -29,9 +29,11 @@ Las pruebas reinician los datos de ParaBank (`initializeDB`). Usar solo contra u
 | Transferencia válida | El saldo sale del origen y entra al destino |
 | Montos inválidos | Cero, negativo, mayor que el saldo, no numérico |
 | Cuentas inexistentes | Origen y destino |
+| Consultas GET | Cuenta y cliente existentes; cuenta, cliente y transacción inexistentes |
+| Actualización de clientes | Persistencia e idempotencia, campos obligatorios faltantes, cliente inexistente |
 | Consistencia | Saldos, suma total y movimientos Debit/Credit (un centavo, decimales, saldo completo) |
 
-Resultado actual: 7 passed, 3 xfailed.
+Resultado actual: 13 passed, 7 xfailed.
 
 ## Defectos encontrados
 
@@ -40,6 +42,8 @@ Resultado actual: 7 passed, 3 xfailed.
 | [#1](https://github.com/juanmendoza-qa/parabank-api-qa/issues/1) | Un monto negativo invierte la dirección del dinero |
 | [#2](https://github.com/juanmendoza-qa/parabank-api-qa/issues/2) | Acepta transferir más que el saldo disponible |
 | [#3](https://github.com/juanmendoza-qa/parabank-api-qa/issues/3) | Acepta una transferencia de monto cero |
+| [#5](https://github.com/juanmendoza-qa/parabank-api-qa/issues/5) | Actualizar sin un campo obligatorio devuelve 500 |
+| [#6](https://github.com/juanmendoza-qa/parabank-api-qa/issues/6) | Actualizar un cliente inexistente responde 200 |
 
 Están marcados como `xfail(strict=True)`: no rompen el pipeline, pero si se corrigen, la prueba avisa para quitar la marca.
 
@@ -48,6 +52,7 @@ Supuesto: las cuentas no permiten sobregiro. No se contó con una especificació
 ## Observaciones
 
 - La especificación OpenAPI declara solo respuestas `default`, sin códigos de éxito ni de error.
+- No hay endpoints PUT: el cliente se actualiza con POST y exige todos los campos.
 - La respuesta de login incluye el `ssn` del cliente sin enmascarar.
 
 ## Pipeline
