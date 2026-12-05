@@ -1,0 +1,49 @@
+﻿name: Pruebas de API
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Levantar ParaBank
+        run: docker run -d --name parabank -p 8080:8080 parasoft/parabank
+
+      - name: Esperar a que la API responda
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/parabank/services/bank/openapi.json > /dev/null; then
+              echo "ParaBank listo"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "ParaBank no respondio a tiempo"
+          exit 1
+
+      - name: Ejecutar pruebas
+        run: pytest -v --junitxml=reports/junit.xml
+
+      - name: Logs de ParaBank si algo falla
+        if: failure()
+        run: docker logs --tail 100 parabank
+
+      - name: Subir reporte
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: reporte-pytest
+          path: reports/junit.xml
