@@ -58,3 +58,13 @@ Supuesto: las cuentas no permiten sobregiro. No se contó con una especificació
 ## Pipeline
 
 GitHub Actions levanta ParaBank en Docker, espera a que la API responda, ejecuta las pruebas y sube el reporte JUnit. Corre en cada pull request y en cada push a `main`.
+
+## Prueba de carga
+
+Script de k6 con umbrales de errores, p95, checks y saldo conservado.
+
+```powershell
+docker run --rm -v "${PWD}:/work" -w /work grafana/k6 run carga/transferencias.js
+```
+
+Resultados, conclusiones y límites en [carga/REPORTE.md](carga/REPORTE.md). La prueba de carga se ejecuta manualmente; no forma parte del pipeline.
