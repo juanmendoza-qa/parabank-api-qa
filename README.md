@@ -33,7 +33,7 @@ Las pruebas reinician los datos de ParaBank (`initializeDB`). Usar solo contra u
 | Actualización de clientes | Persistencia e idempotencia, campos obligatorios faltantes, cliente inexistente |
 | Consistencia | Saldos, suma total y movimientos Debit/Credit (un centavo, decimales, saldo completo) |
 
-Resultado actual: 17 passed, 17 xfailed.
+Resultado actual: 22 passed, 18 xfailed.
 
 ## Defectos encontrados
 
@@ -65,6 +65,29 @@ Supuesto: las cuentas no permiten sobregiro. No se contó con una especificació
 | [#18](https://github.com/juanmendoza-qa/parabank-api-qa/issues/18) | Una cabecera Authorization que no es Basic evita la autenticación | Crítica |
 
 `tests/test_autorizacion.py` registra un segundo usuario y prueba la autorización entre usuarios autenticados sobre `services_proxy` (#16 a #18).
+
+## Pruebas de interfaz (Playwright)
+
+`tests/test_interfaz.py` automatiza la interfaz web de ParaBank con Playwright, solo contra ParaBank local.
+
+| Prueba | Qué comprueba |
+|---|---|
+| Login válido | Aparece el resumen de cuentas y el enlace Log Out |
+| Clave incorrecta | Muestra el error y no inicia sesión |
+| Página protegida sin sesión | No se muestran cuentas |
+| Cerrar sesión | Vuelve al panel de login |
+| Transferencia | Transfiere 1 desde la interfaz y aparece "Transfer Complete!" |
+| [#21](https://github.com/juanmendoza-qa/parabank-api-qa/issues/21) | Página protegida sin sesión muestra un error interno en vez de pedir login (xfail) |
+
+Instalación y ejecución:
+
+```powershell
+pip install -r requirements-ui.txt
+playwright install chromium
+pytest tests/test_interfaz.py -v --headed --slowmo 500
+```
+
+Si Playwright no está instalado, estas pruebas se omiten y el pipeline no se rompe.
 
 ## Observaciones
 
