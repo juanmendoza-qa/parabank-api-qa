@@ -33,7 +33,7 @@ Las pruebas reinician los datos de ParaBank (`initializeDB`). Usar solo contra u
 | Actualización de clientes | Persistencia e idempotencia, campos obligatorios faltantes, cliente inexistente |
 | Consistencia | Saldos, suma total y movimientos Debit/Credit (un centavo, decimales, saldo completo) |
 
-Resultado actual: 15 passed, 11 xfailed.
+Resultado actual: 17 passed, 17 xfailed.
 
 ## Defectos encontrados
 
@@ -60,8 +60,11 @@ Supuesto: las cuentas no permiten sobregiro. No se contó con una especificació
 | [#12](https://github.com/juanmendoza-qa/parabank-api-qa/issues/12) | Cuentas y saldos sin autenticación | Alta |
 | [#13](https://github.com/juanmendoza-qa/parabank-api-qa/issues/13) | Login sin límite observable tras 10 intentos | Media |
 | [#14](https://github.com/juanmendoza-qa/parabank-api-qa/issues/14) | Credenciales en la URL del login (sin prueba automatizada) | Media |
+| [#16](https://github.com/juanmendoza-qa/parabank-api-qa/issues/16) | Un usuario autenticado puede leer datos de otro (BOLA) | Crítica |
+| [#17](https://github.com/juanmendoza-qa/parabank-api-qa/issues/17) | Un usuario autenticado puede transferir desde una cuenta ajena (BOLA) | Crítica |
+| [#18](https://github.com/juanmendoza-qa/parabank-api-qa/issues/18) | Una cabecera Authorization que no es Basic evita la autenticación | Crítica |
 
-No se probó autorización entre dos usuarios autenticados (BOLA).
+`tests/test_autorizacion.py` registra un segundo usuario y prueba la autorización entre usuarios autenticados sobre `services_proxy` (#16 a #18).
 
 ## Observaciones
 
