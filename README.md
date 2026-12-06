@@ -33,7 +33,7 @@ Las pruebas reinician los datos de ParaBank (`initializeDB`). Usar solo contra u
 | Actualización de clientes | Persistencia e idempotencia, campos obligatorios faltantes, cliente inexistente |
 | Consistencia | Saldos, suma total y movimientos Debit/Credit (un centavo, decimales, saldo completo) |
 
-Resultado actual: 13 passed, 7 xfailed.
+Resultado actual: 15 passed, 11 xfailed.
 
 ## Defectos encontrados
 
@@ -48,6 +48,20 @@ Resultado actual: 13 passed, 7 xfailed.
 Están marcados como `xfail(strict=True)`: no rompen el pipeline, pero si se corrigen, la prueba avisa para quitar la marca.
 
 Supuesto: las cuentas no permiten sobregiro. No se contó con una especificación de negocio que lo confirme.
+
+## Pruebas de seguridad
+
+`tests/test_seguridad.py` cubre una primera revisión según el OWASP API Security Top 10 (2023), solo contra ParaBank local.
+
+| Issue | Hallazgo | Severidad |
+|---|---|---|
+| [#10](https://github.com/juanmendoza-qa/parabank-api-qa/issues/10) | Transferencias sin autenticación | Crítica |
+| [#11](https://github.com/juanmendoza-qa/parabank-api-qa/issues/11) | Datos personales y SSN sin autenticación | Crítica |
+| [#12](https://github.com/juanmendoza-qa/parabank-api-qa/issues/12) | Cuentas y saldos sin autenticación | Alta |
+| [#13](https://github.com/juanmendoza-qa/parabank-api-qa/issues/13) | Login sin límite observable tras 10 intentos | Media |
+| [#14](https://github.com/juanmendoza-qa/parabank-api-qa/issues/14) | Credenciales en la URL del login (sin prueba automatizada) | Media |
+
+No se probó autorización entre dos usuarios autenticados (BOLA).
 
 ## Observaciones
 
