@@ -1,0 +1,848 @@
+{
+  "info": {
+    "name": "ParaBank API - Transferencias y consultas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Requiere ParaBank local. La primera petición REINICIA los datos: usar solo en entornos de prueba. Las peticiones marcadas [defecto #n] fallan mientras el defecto siga abierto."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/parabank/services/bank"
+    },
+    {
+      "key": "clienteId",
+      "value": "12212"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Preparación",
+      "item": [
+        {
+          "name": "Reiniciar datos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/initializeDB",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "initializeDB"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Transferencias",
+      "item": [
+        {
+          "name": "Transferencia válida mueve el saldo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfer?fromAccountId={{origen}}&toAccountId={{destino}}&amount=10.50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer"
+              ],
+              "query": [
+                {
+                  "key": "fromAccountId",
+                  "value": "{{origen}}"
+                },
+                {
+                  "key": "toAccountId",
+                  "value": "{{destino}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "10.50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const cliente = pm.collectionVariables.get('clienteId');",
+                  "const pedir = (opciones) => new Promise((ok, mal) => pm.sendRequest(opciones, (e, r) => {",
+                  "    if (e || r.code !== 200) return mal(e || new Error('Preparación falló: ' + r.code));",
+                  "    ok(r.json());",
+                  "}));",
+                  "const get = (ruta) => pedir({ url: base + ruta, header: { Accept: 'application/json' } });",
+                  "(async () => {",
+                  "    const cuentas = await get('/customers/' + cliente + '/accounts');",
+                  "    const fondos = cuentas.sort((a, b) => b.balance - a.balance)[0];",
+                  "    for (const nombre of ['origen', 'destino']) {",
+                  "        const c = await pedir({ method: 'POST', header: { Accept: 'application/json' },",
+                  "            url: base + '/createAccount?customerId=' + cliente + '&newAccountType=0&fromAccountId=' + fondos.id });",
+                  "        pm.collectionVariables.set(nombre, c.id);",
+                  "        pm.collectionVariables.set('antes_' + nombre, (await get('/accounts/' + c.id)).balance);",
+                  "    }",
+                  "})().catch((e) => console.error(e.message || e));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "['origen', 'destino'].forEach((nombre) => {",
+                  "    pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/accounts/' + pm.collectionVariables.get(nombre),",
+                  "        header: { Accept: 'application/json' } }, (e, r) => {",
+                  "        pm.test('Saldo de ' + nombre + ' correcto', () => {",
+                  "            pm.expect(e).to.eql(null);",
+                  "            const antes = Number(pm.collectionVariables.get('antes_' + nombre));",
+                  "            const esperado = antes + (nombre === 'origen' ? -10.50 : 10.50);",
+                  "            pm.expect(r.json().balance).to.be.closeTo(esperado, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Monto cero [defecto #3]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfer?fromAccountId={{origen}}&toAccountId={{destino}}&amount=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer"
+              ],
+              "query": [
+                {
+                  "key": "fromAccountId",
+                  "value": "{{origen}}"
+                },
+                {
+                  "key": "toAccountId",
+                  "value": "{{destino}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const cliente = pm.collectionVariables.get('clienteId');",
+                  "const pedir = (opciones) => new Promise((ok, mal) => pm.sendRequest(opciones, (e, r) => {",
+                  "    if (e || r.code !== 200) return mal(e || new Error('Preparación falló: ' + r.code));",
+                  "    ok(r.json());",
+                  "}));",
+                  "const get = (ruta) => pedir({ url: base + ruta, header: { Accept: 'application/json' } });",
+                  "(async () => {",
+                  "    const cuentas = await get('/customers/' + cliente + '/accounts');",
+                  "    const fondos = cuentas.sort((a, b) => b.balance - a.balance)[0];",
+                  "    for (const nombre of ['origen', 'destino']) {",
+                  "        const c = await pedir({ method: 'POST', header: { Accept: 'application/json' },",
+                  "            url: base + '/createAccount?customerId=' + cliente + '&newAccountType=0&fromAccountId=' + fondos.id });",
+                  "        pm.collectionVariables.set(nombre, c.id);",
+                  "        pm.collectionVariables.set('antes_' + nombre, (await get('/accounts/' + c.id)).balance);",
+                  "    }",
+                  "})().catch((e) => console.error(e.message || e));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));",
+                  "",
+                  "['origen', 'destino'].forEach((nombre) => {",
+                  "    pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/accounts/' + pm.collectionVariables.get(nombre),",
+                  "        header: { Accept: 'application/json' } }, (e, r) => {",
+                  "        pm.test('Saldo de ' + nombre + ' correcto', () => {",
+                  "            pm.expect(e).to.eql(null);",
+                  "            const antes = Number(pm.collectionVariables.get('antes_' + nombre));",
+                  "            const esperado = antes + (nombre === 'origen' ? -0 : 0);",
+                  "            pm.expect(r.json().balance).to.be.closeTo(esperado, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Monto negativo [defecto #1]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfer?fromAccountId={{origen}}&toAccountId={{destino}}&amount=-10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer"
+              ],
+              "query": [
+                {
+                  "key": "fromAccountId",
+                  "value": "{{origen}}"
+                },
+                {
+                  "key": "toAccountId",
+                  "value": "{{destino}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "-10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const cliente = pm.collectionVariables.get('clienteId');",
+                  "const pedir = (opciones) => new Promise((ok, mal) => pm.sendRequest(opciones, (e, r) => {",
+                  "    if (e || r.code !== 200) return mal(e || new Error('Preparación falló: ' + r.code));",
+                  "    ok(r.json());",
+                  "}));",
+                  "const get = (ruta) => pedir({ url: base + ruta, header: { Accept: 'application/json' } });",
+                  "(async () => {",
+                  "    const cuentas = await get('/customers/' + cliente + '/accounts');",
+                  "    const fondos = cuentas.sort((a, b) => b.balance - a.balance)[0];",
+                  "    for (const nombre of ['origen', 'destino']) {",
+                  "        const c = await pedir({ method: 'POST', header: { Accept: 'application/json' },",
+                  "            url: base + '/createAccount?customerId=' + cliente + '&newAccountType=0&fromAccountId=' + fondos.id });",
+                  "        pm.collectionVariables.set(nombre, c.id);",
+                  "        pm.collectionVariables.set('antes_' + nombre, (await get('/accounts/' + c.id)).balance);",
+                  "    }",
+                  "})().catch((e) => console.error(e.message || e));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));",
+                  "",
+                  "['origen', 'destino'].forEach((nombre) => {",
+                  "    pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/accounts/' + pm.collectionVariables.get(nombre),",
+                  "        header: { Accept: 'application/json' } }, (e, r) => {",
+                  "        pm.test('Saldo de ' + nombre + ' correcto', () => {",
+                  "            pm.expect(e).to.eql(null);",
+                  "            const antes = Number(pm.collectionVariables.get('antes_' + nombre));",
+                  "            const esperado = antes + (nombre === 'origen' ? -0 : 0);",
+                  "            pm.expect(r.json().balance).to.be.closeTo(esperado, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Monto mayor que el saldo [defecto #2]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfer?fromAccountId={{origen}}&toAccountId={{destino}}&amount=1000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer"
+              ],
+              "query": [
+                {
+                  "key": "fromAccountId",
+                  "value": "{{origen}}"
+                },
+                {
+                  "key": "toAccountId",
+                  "value": "{{destino}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "1000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const cliente = pm.collectionVariables.get('clienteId');",
+                  "const pedir = (opciones) => new Promise((ok, mal) => pm.sendRequest(opciones, (e, r) => {",
+                  "    if (e || r.code !== 200) return mal(e || new Error('Preparación falló: ' + r.code));",
+                  "    ok(r.json());",
+                  "}));",
+                  "const get = (ruta) => pedir({ url: base + ruta, header: { Accept: 'application/json' } });",
+                  "(async () => {",
+                  "    const cuentas = await get('/customers/' + cliente + '/accounts');",
+                  "    const fondos = cuentas.sort((a, b) => b.balance - a.balance)[0];",
+                  "    for (const nombre of ['origen', 'destino']) {",
+                  "        const c = await pedir({ method: 'POST', header: { Accept: 'application/json' },",
+                  "            url: base + '/createAccount?customerId=' + cliente + '&newAccountType=0&fromAccountId=' + fondos.id });",
+                  "        pm.collectionVariables.set(nombre, c.id);",
+                  "        pm.collectionVariables.set('antes_' + nombre, (await get('/accounts/' + c.id)).balance);",
+                  "    }",
+                  "})().catch((e) => console.error(e.message || e));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));",
+                  "",
+                  "['origen', 'destino'].forEach((nombre) => {",
+                  "    pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/accounts/' + pm.collectionVariables.get(nombre),",
+                  "        header: { Accept: 'application/json' } }, (e, r) => {",
+                  "        pm.test('Saldo de ' + nombre + ' correcto', () => {",
+                  "            pm.expect(e).to.eql(null);",
+                  "            const antes = Number(pm.collectionVariables.get('antes_' + nombre));",
+                  "            const esperado = antes + (nombre === 'origen' ? -0 : 0);",
+                  "            pm.expect(r.json().balance).to.be.closeTo(esperado, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Monto no numérico",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfer?fromAccountId={{origen}}&toAccountId={{destino}}&amount=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer"
+              ],
+              "query": [
+                {
+                  "key": "fromAccountId",
+                  "value": "{{origen}}"
+                },
+                {
+                  "key": "toAccountId",
+                  "value": "{{destino}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "abc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const cliente = pm.collectionVariables.get('clienteId');",
+                  "const pedir = (opciones) => new Promise((ok, mal) => pm.sendRequest(opciones, (e, r) => {",
+                  "    if (e || r.code !== 200) return mal(e || new Error('Preparación falló: ' + r.code));",
+                  "    ok(r.json());",
+                  "}));",
+                  "const get = (ruta) => pedir({ url: base + ruta, header: { Accept: 'application/json' } });",
+                  "(async () => {",
+                  "    const cuentas = await get('/customers/' + cliente + '/accounts');",
+                  "    const fondos = cuentas.sort((a, b) => b.balance - a.balance)[0];",
+                  "    for (const nombre of ['origen', 'destino']) {",
+                  "        const c = await pedir({ method: 'POST', header: { Accept: 'application/json' },",
+                  "            url: base + '/createAccount?customerId=' + cliente + '&newAccountType=0&fromAccountId=' + fondos.id });",
+                  "        pm.collectionVariables.set(nombre, c.id);",
+                  "        pm.collectionVariables.set('antes_' + nombre, (await get('/accounts/' + c.id)).balance);",
+                  "    }",
+                  "})().catch((e) => console.error(e.message || e));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));",
+                  "",
+                  "['origen', 'destino'].forEach((nombre) => {",
+                  "    pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/accounts/' + pm.collectionVariables.get(nombre),",
+                  "        header: { Accept: 'application/json' } }, (e, r) => {",
+                  "        pm.test('Saldo de ' + nombre + ' correcto', () => {",
+                  "            pm.expect(e).to.eql(null);",
+                  "            const antes = Number(pm.collectionVariables.get('antes_' + nombre));",
+                  "            const esperado = antes + (nombre === 'origen' ? -0 : 0);",
+                  "            pm.expect(r.json().balance).to.be.closeTo(esperado, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuenta de origen inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfer?fromAccountId=999999999&toAccountId={{destino}}&amount=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer"
+              ],
+              "query": [
+                {
+                  "key": "fromAccountId",
+                  "value": "999999999"
+                },
+                {
+                  "key": "toAccountId",
+                  "value": "{{destino}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const cliente = pm.collectionVariables.get('clienteId');",
+                  "const pedir = (opciones) => new Promise((ok, mal) => pm.sendRequest(opciones, (e, r) => {",
+                  "    if (e || r.code !== 200) return mal(e || new Error('Preparación falló: ' + r.code));",
+                  "    ok(r.json());",
+                  "}));",
+                  "const get = (ruta) => pedir({ url: base + ruta, header: { Accept: 'application/json' } });",
+                  "(async () => {",
+                  "    const cuentas = await get('/customers/' + cliente + '/accounts');",
+                  "    const fondos = cuentas.sort((a, b) => b.balance - a.balance)[0];",
+                  "    for (const nombre of ['origen', 'destino']) {",
+                  "        const c = await pedir({ method: 'POST', header: { Accept: 'application/json' },",
+                  "            url: base + '/createAccount?customerId=' + cliente + '&newAccountType=0&fromAccountId=' + fondos.id });",
+                  "        pm.collectionVariables.set(nombre, c.id);",
+                  "        pm.collectionVariables.set('antes_' + nombre, (await get('/accounts/' + c.id)).balance);",
+                  "    }",
+                  "})().catch((e) => console.error(e.message || e));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));",
+                  "",
+                  "['origen', 'destino'].forEach((nombre) => {",
+                  "    pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/accounts/' + pm.collectionVariables.get(nombre),",
+                  "        header: { Accept: 'application/json' } }, (e, r) => {",
+                  "        pm.test('Saldo de ' + nombre + ' correcto', () => {",
+                  "            pm.expect(e).to.eql(null);",
+                  "            const antes = Number(pm.collectionVariables.get('antes_' + nombre));",
+                  "            const esperado = antes + (nombre === 'origen' ? -0 : 0);",
+                  "            pm.expect(r.json().balance).to.be.closeTo(esperado, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuenta de destino inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfer?fromAccountId={{origen}}&toAccountId=999999999&amount=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer"
+              ],
+              "query": [
+                {
+                  "key": "fromAccountId",
+                  "value": "{{origen}}"
+                },
+                {
+                  "key": "toAccountId",
+                  "value": "999999999"
+                },
+                {
+                  "key": "amount",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const cliente = pm.collectionVariables.get('clienteId');",
+                  "const pedir = (opciones) => new Promise((ok, mal) => pm.sendRequest(opciones, (e, r) => {",
+                  "    if (e || r.code !== 200) return mal(e || new Error('Preparación falló: ' + r.code));",
+                  "    ok(r.json());",
+                  "}));",
+                  "const get = (ruta) => pedir({ url: base + ruta, header: { Accept: 'application/json' } });",
+                  "(async () => {",
+                  "    const cuentas = await get('/customers/' + cliente + '/accounts');",
+                  "    const fondos = cuentas.sort((a, b) => b.balance - a.balance)[0];",
+                  "    for (const nombre of ['origen', 'destino']) {",
+                  "        const c = await pedir({ method: 'POST', header: { Accept: 'application/json' },",
+                  "            url: base + '/createAccount?customerId=' + cliente + '&newAccountType=0&fromAccountId=' + fondos.id });",
+                  "        pm.collectionVariables.set(nombre, c.id);",
+                  "        pm.collectionVariables.set('antes_' + nombre, (await get('/accounts/' + c.id)).balance);",
+                  "    }",
+                  "})().catch((e) => console.error(e.message || e));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));",
+                  "",
+                  "['origen', 'destino'].forEach((nombre) => {",
+                  "    pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/accounts/' + pm.collectionVariables.get(nombre),",
+                  "        header: { Accept: 'application/json' } }, (e, r) => {",
+                  "        pm.test('Saldo de ' + nombre + ' correcto', () => {",
+                  "            pm.expect(e).to.eql(null);",
+                  "            const antes = Number(pm.collectionVariables.get('antes_' + nombre));",
+                  "            const esperado = antes + (nombre === 'origen' ? -0 : 0);",
+                  "            pm.expect(r.json().balance).to.be.closeTo(esperado, 0.001);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Consultas",
+      "item": [
+        {
+          "name": "Cuenta existente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{origen}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{origen}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const cliente = pm.collectionVariables.get('clienteId');",
+                  "const pedir = (opciones) => new Promise((ok, mal) => pm.sendRequest(opciones, (e, r) => {",
+                  "    if (e || r.code !== 200) return mal(e || new Error('Preparación falló: ' + r.code));",
+                  "    ok(r.json());",
+                  "}));",
+                  "const get = (ruta) => pedir({ url: base + ruta, header: { Accept: 'application/json' } });",
+                  "(async () => {",
+                  "    const cuentas = await get('/customers/' + cliente + '/accounts');",
+                  "    const fondos = cuentas.sort((a, b) => b.balance - a.balance)[0];",
+                  "    for (const nombre of ['origen', 'destino']) {",
+                  "        const c = await pedir({ method: 'POST', header: { Accept: 'application/json' },",
+                  "            url: base + '/createAccount?customerId=' + cliente + '&newAccountType=0&fromAccountId=' + fondos.id });",
+                  "        pm.collectionVariables.set(nombre, c.id);",
+                  "        pm.collectionVariables.set('antes_' + nombre, (await get('/accounts/' + c.id)).balance);",
+                  "    }",
+                  "})().catch((e) => console.error(e.message || e));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Datos de la cuenta', () => {",
+                  "    const c = pm.response.json();",
+                  "    pm.expect(c.id).to.eql(Number(pm.collectionVariables.get('origen')));",
+                  "    pm.expect(c.customerId).to.eql(Number(pm.collectionVariables.get('clienteId')));",
+                  "    pm.expect(c.type).to.eql('CHECKING');",
+                  "    pm.expect(c.balance).to.eql(100);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente existente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{clienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{clienteId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Es John Smith', () => {",
+                  "    const c = pm.response.json();",
+                  "    pm.expect([c.firstName, c.lastName]).to.eql(['John', 'Smith']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuenta inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "999999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "999999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transacción inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "999999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde error 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

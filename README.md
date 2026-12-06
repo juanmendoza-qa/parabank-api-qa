@@ -55,6 +55,25 @@ Supuesto: las cuentas no permiten sobregiro. No se contó con una especificació
 - No hay endpoints PUT: el cliente se actualiza con POST y exige todos los campos.
 - La respuesta de login incluye el `ssn` del cliente sin enmascarar.
 
+## Las mismas pruebas en Postman y Newman
+
+La colección [postman/ParaBank.postman_collection.json](postman/ParaBank.postman_collection.json) cubre transferencias y consultas con una segunda herramienta. Con ParaBank levantado:
+
+```powershell
+npx newman run postman/ParaBank.postman_collection.json
+```
+
+La primera petición reinicia los datos: usar solo contra un entorno local o de pruebas.
+
+| | pytest | Postman y Newman |
+|---|---|---|
+| Alcance | Transferencias, consultas, actualización de clientes y consistencia | Transferencias (7 casos) y consultas (5 casos) |
+| Preparación de datos | Fixtures | Pre-request scripts |
+| Defectos conocidos | `xfail(strict=True)`: no rompen la ejecución | Aparecen como fallas |
+| Pipeline | Sí | No, ejecución manual |
+
+Resultado de Newman contra ParaBank local (2026-12-05): 29 verificaciones, 22 correctas y 7 fallidas. Las fallas corresponden a los defectos [#1](https://github.com/juanmendoza-qa/parabank-api-qa/issues/1), [#2](https://github.com/juanmendoza-qa/parabank-api-qa/issues/2) y [#3](https://github.com/juanmendoza-qa/parabank-api-qa/issues/3).
+
 ## Pipeline
 
 GitHub Actions levanta ParaBank en Docker, espera a que la API responda, ejecuta las pruebas y sube el reporte JUnit. Corre en cada pull request y en cada push a `main`.
