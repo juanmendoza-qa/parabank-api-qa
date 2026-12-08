@@ -4,3 +4,7 @@ __pycache__/
 .pytest_cache/
 reports/
 .env
+
+cypress-ui/node_modules/
+cypress-ui/cypress/screenshots/
+cypress-ui/cypress/videos/
