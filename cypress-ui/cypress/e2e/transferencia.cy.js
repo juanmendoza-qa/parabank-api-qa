@@ -1,9 +1,6 @@
 describe('Transferencia', () => {
   beforeEach(() => {
-    cy.visit('index.htm')
-    cy.get('#loginPanel input[name=username]').type('john')
-    cy.get('#loginPanel input[name=password]').type('demo')
-    cy.get('#loginPanel input[type=submit]').click()
+    cy.iniciarSesion()
     cy.contains('h1', 'Accounts Overview').should('be.visible')
   })
 
