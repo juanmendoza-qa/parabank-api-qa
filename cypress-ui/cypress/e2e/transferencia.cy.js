@@ -45,4 +45,16 @@ describe('Transferencia', () => {
     saldo(origen).then((valor) => expect(valor).to.be.closeTo(origenAntes - 1, 0.001))
     saldo(destino).then((valor) => expect(valor).to.be.closeTo(destinoAntes + 1, 0.001))
   })
+    it('si el servicio falla muestra el error y no confirma', () => {
+    cy.intercept('POST', '**/services_proxy/bank/transfer*', { statusCode: 500, body: {} }).as('transferir')
+    cy.visit('transfer.htm')
+    cy.get('#toAccountId option').should('have.length.greaterThan', 1)
+
+    cy.get('#amount').type('1')
+    cy.get('input[value=Transfer]').click()
+
+    cy.wait('@transferir')
+    cy.get('#showError').should('be.visible').and('contain', 'An internal error has occurred')
+    cy.get('#showResult').should('not.be.visible')
+  })
 })
