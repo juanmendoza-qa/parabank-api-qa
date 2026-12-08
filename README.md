@@ -89,6 +89,34 @@ pytest tests/test_interfaz.py -v --headed --slowmo 500
 
 Si Playwright no está instalado, estas pruebas se omiten y el pipeline no se rompe.
 
+## Pruebas de interfaz con Cypress
+
+En `cypress-ui/`, solo contra ParaBank local. Requiere Node 22 y Chrome.
+
+| Prueba | Qué comprueba |
+|---|---|
+| Login | Credenciales válidas, clave incorrecta y cierre de sesión |
+| Página protegida sin sesión | No se muestran cuentas |
+| Transferencia | Crea cuentas por API, transfiere por la interfaz y verifica ambos saldos |
+| Error del servicio | Simula un 500 con `cy.intercept`: muestra el error y no confirma |
+| [#21](https://github.com/juanmendoza-qa/parabank-api-qa/issues/21) | Pide iniciar sesión (omitida con `it.skip` mientras siga el defecto) |
+
+```powershell
+cd cypress-ui
+npm ci
+npx cypress run --browser chrome
+```
+
+El flujo `.github/workflows/cypress.yml` las ejecuta en cada push a `feat/cypress`.
+
+| | Playwright con pytest | Cypress |
+|---|---|---|
+| Lenguaje | Python | JavaScript |
+| Obtener un valor | Directo: `valor = saldo(cuenta)` | Comandos en cola: se usa dentro de `.then()` |
+| Reutilizar pasos | Funciones y fixtures | Comandos propios (`cy.iniciarSesion`) |
+| Simular respuestas | `page.route` | `cy.intercept` |
+| Defecto conocido | `xfail(strict=True)`: la ejecuta y avisa si se corrige | `it.skip`: no la ejecuta |
+
 ## Observaciones
 
 - La especificación OpenAPI declara solo respuestas `default`, sin códigos de éxito ni de error.
