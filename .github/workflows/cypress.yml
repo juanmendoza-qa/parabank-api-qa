@@ -1,0 +1,48 @@
+name: Pruebas con Cypress
+
+on:
+  push:
+    branches: [feat/cypress]
+
+jobs:
+  cypress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Levantar ParaBank
+        run: docker run -d --name parabank -p 8080:8080 parasoft/parabank
+
+      - name: Esperar a que la API responda
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/parabank/services/bank/openapi.json > /dev/null && exit 0
+            sleep 5
+          done
+          echo "ParaBank no respondio a tiempo"
+          exit 1
+
+      - name: Cargar datos iniciales
+        run: curl -sf -X POST http://localhost:8080/parabank/services/bank/initializeDB
+
+      - name: Instalar Cypress
+        working-directory: cypress-ui
+        run: |
+          npm ci
+          npx cypress install
+
+      - name: Ejecutar pruebas
+        working-directory: cypress-ui
+        run: npx cypress run --browser chrome
+
+      - name: Subir capturas si algo falla
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: capturas-cypress
+          path: cypress-ui/cypress/screenshots
