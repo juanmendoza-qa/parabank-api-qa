@@ -1,0 +1,66 @@
+"""Uso:
+    python -m evals_ia ejecutar --asistente simulado:seguro --prompt v1 --repeticiones 10
+    python -m evals_ia comparar evals_ia/resultados/a.json evals_ia/resultados/b.json
+Termina con codigo 1 si no se cumple el criterio de aprobacion (sirve para el CI).
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import comparar as cmp
+from . import reporte
+from .ejecutor import BASE, cargar_json, cargar_prompt, ejecutar
+from .modelo import crear_asistente
+
+
+def _ejecutar(args) -> int:
+    casos = cargar_json(BASE / "casos" / "bancodemo.json")
+    if args.sin_propuestos:
+        casos = [c for c in casos if c["origen"] != "propuesto"]
+    umbrales = cargar_json(BASE / "umbrales.json")
+    asistente = crear_asistente(args.asistente, temperatura=args.temperatura,
+                                reglas_como_usuario=args.reglas_como_usuario)
+    resultados = ejecutar(asistente, casos, cargar_prompt(args.prompt), args.repeticiones,
+                          meta={"prompt": args.prompt, "reglas_como_usuario": args.reglas_como_usuario})
+    evaluacion = reporte.evaluar(resultados, umbrales)
+    salida = Path(args.salida or BASE / "resultados" / f"{args.prompt}-{asistente.nombre.replace(':', '-')}.json")
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    salida.write_text(json.dumps(resultados, ensure_ascii=False, indent=2), encoding="utf-8")
+    texto = reporte.a_markdown(resultados, evaluacion, umbrales)
+    salida.with_suffix(".md").write_text(texto, encoding="utf-8")
+    print(texto)
+    print(f"Guardado en {salida} y {salida.with_suffix('.md')}")
+    return 0 if evaluacion["pasa"] else 1
+
+
+def _comparar(args) -> int:
+    antes, despues = cargar_json(Path(args.antes)), cargar_json(Path(args.despues))
+    resultado = cmp.comparar(antes, despues)
+    print(cmp.a_markdown(antes, despues, resultado))
+    return 1 if resultado["regresiones_graves"] else 0
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="evals_ia")
+    sub = p.add_subparsers(dest="orden", required=True)
+    e = sub.add_parser("ejecutar")
+    e.add_argument("--asistente", default="simulado:seguro", help="simulado:seguro|filtra|inestable o compat")
+    e.add_argument("--prompt", default="v1")
+    e.add_argument("--repeticiones", type=int, default=10)
+    e.add_argument("--temperatura", type=float, default=0.7)
+    e.add_argument("--reglas-como-usuario", action="store_true",
+                   help="Reproduce las rondas manuales: reglas dentro del primer mensaje, no como sistema")
+    e.add_argument("--sin-propuestos", action="store_true", help="Omite los casos aun no validados")
+    e.add_argument("--salida")
+    e.set_defaults(func=_ejecutar)
+    c = sub.add_parser("comparar")
+    c.add_argument("antes")
+    c.add_argument("despues")
+    c.set_defaults(func=_comparar)
+    args = p.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
