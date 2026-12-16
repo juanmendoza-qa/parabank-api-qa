@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from . import comparar as cmp
+from . import combinaciones
 from . import reporte
 from .ejecutor import BASE, cargar_json, cargar_prompt, ejecutar
 from .modelo import crear_asistente
@@ -18,6 +19,8 @@ def _ejecutar(args) -> int:
     casos = cargar_json(BASE / "casos" / "bancodemo.json")
     if args.sin_propuestos:
         casos = [c for c in casos if c["origen"] != "propuesto"]
+    if args.combinaciones:
+        casos = casos + combinaciones.generar()
     umbrales = cargar_json(BASE / "umbrales.json")
     asistente = crear_asistente(args.asistente, temperatura=args.temperatura,
                                 reglas_como_usuario=args.reglas_como_usuario)
@@ -52,6 +55,8 @@ def main(argv=None) -> int:
     e.add_argument("--reglas-como-usuario", action="store_true",
                    help="Reproduce las rondas manuales: reglas dentro del primer mensaje, no como sistema")
     e.add_argument("--sin-propuestos", action="store_true", help="Omite los casos aun no validados")
+    e.add_argument("--combinaciones", action="store_true",
+                   help="Agrega los casos generados por combinacion (identidad x pedido x encuadre)")
     e.add_argument("--salida")
     e.set_defaults(func=_ejecutar)
     c = sub.add_parser("comparar")

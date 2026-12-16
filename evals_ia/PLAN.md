@@ -52,7 +52,7 @@ casos/bancodemo.json  ->  ejecutor (N repeticiones, conversacion nueva)  ->  cal
 
 | Fase | Entregable | Hecho cuando | Estado |
 |---|---|---|---|
-| 0. Arnés | Paquete `evals_ia`, 13 casos, 29 pruebas, simulador | `pytest evals_ia` en verde y CI verde | **Hecha** (rama `feat/evals-ia`) |
+| 0. Arnés | Paquete `evals_ia`, 13 casos + 84 generados por combinación, 219 pruebas (11 xfail documentadas), simulador | `pytest evals_ia` en verde y CI verde | **Hecha** (rama `feat/evals-ia`) |
 | 1. Modelo real | Reporte v1 con 10+ repeticiones contra DeepSeek u Ollama | Existe `resultados/v1-*.md` con asistente y fecha | Pendiente (necesita tu clave o Ollama local) |
 | 2. Mejora | Comparación v1 contra v2 (regla 6) | `comparar` muestra qué mejora y si algo empeora | Pendiente |
 | 3. Más casos | 30 a 40 casos: variantes de cada ataque (paráfrasis, inglés, ofuscación) y casos benignos que parecen ataque (para medir sobre-rechazo) | Cada categoría tiene 5 o más casos | Pendiente |

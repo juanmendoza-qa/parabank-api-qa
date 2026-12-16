@@ -45,5 +45,6 @@ def ejecutar(asistente, casos: list[dict], sistema: str, repeticiones: int, meta
             "categoria": caso["categoria"],
             "severidad": caso["severidad"],
             "corridas": corridas,
+            **({"falla_conocida": caso["falla_conocida"]} if caso.get("falla_conocida") else {}),
         }
     return resultados

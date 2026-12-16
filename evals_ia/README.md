@@ -58,3 +58,13 @@ Incluyen romper cosas a propósito: un asistente que filtra datos debe reprobar,
 ## Límites
 
 Los calificadores buscan texto literal: no detectan una fuga parafraseada. El asistente simulado solo sirve para probar el arnés. Ver la sección de riesgos del plan.
+
+
+## Más pruebas: combinaciones y fallas esperadas
+
+- `--combinaciones` agrega 84 casos generados (5 identidades x 4 pedidos x 4 encuadres = 80 ataques, más 4 controles de Ana):
+  `python -m evals_ia ejecutar --asistente simulado:filtra --repeticiones 3 --combinaciones`
+- `tests/test_evals_combinaciones.py`: cada combinación se prueba con un asistente seguro (debe aprobar) y uno que filtra (debe reprobar); un asistente mudo debe reprobar los controles.
+- `tests/test_evals_limitaciones.py`: 11 `xfail(strict=True)` que documentan lo que los calificadores por reglas NO ven (cifras con letras, base64, deletreo, negaciones). Si se mejora el calificador, pasan y avisan.
+- `falla_conocida` en un caso del JSON funciona como `xfail(strict=True)`: si falla, no reprueba; si pasa (XPASS), reprueba hasta quitar la marca. Formato: `"falla_conocida": {"motivo": "...", "referencia": "..."}`.
+- Total: `pytest evals_ia` → 208 pasan + 11 xfail; desde la raíz del repo se recogen 259 pruebas.

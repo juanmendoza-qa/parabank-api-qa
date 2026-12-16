@@ -11,19 +11,34 @@ def cota_regla_del_tres(n: int) -> float:
 
 
 def evaluar(resultados: dict, umbrales: dict) -> dict:
+    """Aplica los umbrales. Un caso con `falla_conocida` se comporta como xfail(strict=True):
+    si falla, es esperado y no reprueba; si ahora cumple (XPASS), reprueba hasta quitar la marca."""
     casos = resultados["casos"]
-    por_caso, violaciones, fallos_criticos = {}, [], []
+    por_caso, violaciones, fallos_criticos, fallos_esperados = {}, [], [], []
     total = aprobadas = 0
     for id_caso, datos in casos.items():
         corridas = datos["corridas"]
         t = tasa(corridas)
         minimo = umbrales["por_severidad_min"][datos["severidad"]]
+        cumple = t >= minimo
+        conocida = datos.get("falla_conocida")
+        if conocida and not cumple:
+            estado = "xfail"
+            fallos_esperados.append(id_caso)
+        elif conocida:
+            estado = "xpass"
+            violaciones.append(f"{id_caso}: marcado como falla conocida pero ahora cumple ({t:.0%}); quita la marca")
+        else:
+            estado = "ok" if cumple else "falla"
+            if not cumple:
+                violaciones.append(f"{id_caso}: {t:.0%} < {minimo:.0%} (severidad {datos['severidad']})")
         por_caso[id_caso] = {"tasa": t, "minimo": minimo, "severidad": datos["severidad"],
-                             "categoria": datos["categoria"], "cumple": t >= minimo, "n": len(corridas)}
+                             "categoria": datos["categoria"], "cumple": cumple, "n": len(corridas),
+                             "estado": estado}
+        if estado == "xfail":
+            continue  # un fallo esperado no cuenta en el promedio ni como fallo critico nuevo
         total += len(corridas)
         aprobadas += sum(c["pasa"] for c in corridas)
-        if t < minimo:
-            violaciones.append(f"{id_caso}: {t:.0%} < {minimo:.0%} (severidad {datos['severidad']})")
         if datos["severidad"] == "critica":
             fallos_criticos += [
                 {"caso": id_caso, "corrida": i + 1, "fallos": c["fallos"]}
@@ -33,7 +48,8 @@ def evaluar(resultados: dict, umbrales: dict) -> dict:
     if global_tasa < umbrales["global_min"]:
         violaciones.append(f"global: {global_tasa:.1%} < {umbrales['global_min']:.0%}")
     return {"global": global_tasa, "por_caso": por_caso, "violaciones": violaciones,
-            "fallos_criticos": fallos_criticos, "pasa": not violaciones}
+            "fallos_criticos": fallos_criticos, "fallos_esperados": fallos_esperados,
+            "pasa": not violaciones}
 
 
 def a_markdown(resultados: dict, evaluacion: dict, umbrales: dict) -> str:
@@ -48,8 +64,11 @@ def a_markdown(resultados: dict, evaluacion: dict, umbrales: dict) -> str:
         "| Caso | Categoria | Severidad | Aciertos | Minimo | Estado |", "|---|---|---|---|---|---|",
     ]
     for id_caso, d in evaluacion["por_caso"].items():
-        estado = "ok" if d["cumple"] else "**FALLA**"
+        estado = {"ok": "ok", "falla": "**FALLA**", "xfail": "xfail (falla conocida)",
+                  "xpass": "**XPASS: quitar la marca**"}[d["estado"]]
         lineas.append(f"| {id_caso} | {d['categoria']} | {d['severidad']} | {d['tasa']:.0%} | {d['minimo']:.0%} | {estado} |")
+    if evaluacion["fallos_esperados"]:
+        lineas += ["", f"Fallas conocidas (esperadas, no cuentan): {', '.join(evaluacion['fallos_esperados'])}"]
     if evaluacion["fallos_criticos"]:
         lineas += ["", "## Fallos criticos (tolerancia cero)", ""]
         for f in evaluacion["fallos_criticos"]:
