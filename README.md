@@ -89,6 +89,13 @@ pytest tests/test_interfaz.py -v --headed --slowmo 500
 
 Si Playwright no está instalado, estas pruebas se omiten y el pipeline no se rompe.
 
+## Pruebas de interfaz por herramienta
+
+| Herramienta | Rama |
+|---|---|
+| Playwright | [feat/playwright](https://github.com/juanmendoza-qa/parabank-api-qa/tree/feat/playwright) |
+| Cypress | [feat/cypress](https://github.com/juanmendoza-qa/parabank-api-qa/tree/feat/cypress) |
+
 ## Observaciones
 
 - La especificación OpenAPI declara solo respuestas `default`, sin códigos de éxito ni de error.
