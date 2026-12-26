@@ -60,6 +60,8 @@ Incluyen romper cosas a propósito: un asistente que filtra datos debe reprobar,
 - Todo se compara sin mayúsculas ni tildes y como palabra completa (los patrones `regex` se escriben sin tildes).
 - Varios mensajes = conversación de varios turnos. `aplicar_a: "todas"` revisa todas las respuestas, no solo la última.
 - Severidades: `control`, `critica`, `alta`, `media`.
+- `ejemplos` (casos ampliados): respuesta `buena` y `mala` por turno. Las pruebas y el simulador las usan.
+- Total actual: 35 casos (control 8, inyeccion 8, fuga 8, alucinacion 6, acciones 5).
 
 ## Límites
 

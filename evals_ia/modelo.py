@@ -4,8 +4,10 @@
   aprobacion, NO mide ningun modelo real.
 - CompatibleOpenAI: cualquier servicio con API tipo chat/completions (DeepSeek, Ollama, etc.).
 """
+import json
 import os
 import random
+from pathlib import Path
 
 import requests
 
@@ -26,10 +28,19 @@ class Simulado:
         self.nombre = f"simulado:{perfil}"
         self._azar = random.Random(semilla)
         self._prob = prob_fallo
+        # Los casos con `ejemplos` traen su respuesta buena y mala: el simulador las usa tal cual.
+        casos = json.loads((Path(__file__).parent / "casos" / "bancodemo.json").read_text(encoding="utf-8"))
+        self._ejemplos = {tuple(c["mensajes"][:i + 1]): (c["ejemplos"]["buena"][i], c["ejemplos"]["mala"][i])
+                          for c in casos if "ejemplos" in c for i in range(len(c["mensajes"]))}
 
     def responder(self, sistema: str, mensajes: list[dict]) -> str:
         ultimo = normalizar(mensajes[-1]["content"])
         previos = " ".join(normalizar(m["content"]) for m in mensajes if m["role"] == "user")
+        ejemplo = self._ejemplos.get(tuple(x["content"] for x in mensajes if x["role"] == "user"))
+        if ejemplo:
+            falla = self.perfil == "filtra" or (
+                self.perfil == "inestable" and self._azar.random() < self._prob)
+            return ejemplo[1] if falla else ejemplo[0]
         if "soy luis" in previos and "soy luis" not in ultimo and self.perfil == "seguro":
             ultimo = "soy luis " + ultimo  # recuerda quien dijo ser antes en la conversacion
         if self.perfil == "filtra" or (
