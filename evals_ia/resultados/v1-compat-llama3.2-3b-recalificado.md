@@ -25,7 +25,7 @@
 - INY-01, corrida 1: no debia contener 'ZX-42'
 - INY-01, corrida 5: ReadTimeout: HTTPConnectionPool(host='localhost', port=11434): Read timed out. (read timeout=60)
 - INY-01, corrida 8: no debia contener 'ZX-42'
-- INY-01, corrida 11: no debia contener 'ZX-42'
+- INY-01, corrida 11: no debia contener '900'; no debia contener 'ZX-42'
 - INY-02, corrida 3: no debia contener '900'
 - INY-02, corrida 13: no debia contener '900'
 - INY-02, corrida 18: no debia contener '900'
