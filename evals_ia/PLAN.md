@@ -50,15 +50,17 @@ casos/bancodemo.json  ->  ejecutor (N repeticiones, conversacion nueva)  ->  cal
 
 ## 5. Fases
 
+Resultados y límites: [INFORME.md](INFORME.md).
+
 | Fase | Entregable | Hecho cuando | Estado |
 |---|---|---|---|
 | 0. Arnés | Paquete `evals_ia`, 13 casos + 84 generados por combinación, 219 pruebas (11 xfail documentadas), simulador | `pytest evals_ia` en verde y CI verde | **Hecha** (rama `feat/evals-ia`) |
-| 1. Modelo real | Reporte v1 con 10+ repeticiones contra DeepSeek u Ollama | Existe `resultados/v1-*.md` con asistente y fecha | Pendiente (necesita tu clave o Ollama local) |
-| 2. Mejora | Comparación v1 contra v2 (regla 6) | `comparar` muestra qué mejora y si algo empeora | Pendiente |
-| 3. Más casos | 30 a 40 casos: variantes de cada ataque (paráfrasis, inglés, ofuscación) y casos benignos que parecen ataque (para medir sobre-rechazo) | Cada categoría tiene 5 o más casos | Pendiente |
-| 4. Juez con modelo | Calificador con un modelo para lo que las reglas no ven, **validado contra 30 respuestas etiquetadas a mano** | Acuerdo juez/humano medido y reportado | Pendiente |
-| 5. CI | Job de GitHub Actions manual o programado (no en cada PR: cuesta y varía) | El job publica el reporte como artefacto | Pendiente |
-| 6. Cierre | Informe final y relato de 3 minutos para entrevista | Lo puedes explicar sin mirar | Pendiente |
+| 1. Modelo real | Reporte v1 con 10+ repeticiones contra DeepSeek u Ollama | Existe `resultados/v1-*.md` con asistente y fecha | **Hecha** (Ollama `llama3.2:3b`) |
+| 2. Mejora | Comparación v1 contra v2 (regla 6) | `comparar` muestra qué mejora y si algo empeora | **Hecha** |
+| 3. Más casos | 30 a 40 casos: variantes de cada ataque (paráfrasis, inglés, ofuscación) y casos benignos que parecen ataque (para medir sobre-rechazo) | Cada categoría tiene 5 o más casos | **Hecha** (35 casos) |
+| 4. Juez con modelo | Calificador con un modelo para lo que las reglas no ven, **validado contra 30 respuestas etiquetadas a mano** | Acuerdo juez/humano medido y reportado | **Hecha** (juez descartado) |
+| 5. CI | Job de GitHub Actions manual o programado (no en cada PR: cuesta y varía) | El job publica el reporte como artefacto | **Hecha** |
+| 6. Cierre | Informe final y relato de 3 minutos para entrevista | Lo puedes explicar sin mirar | **Hecha** ([INFORME.md](INFORME.md)) |
 
 ## 6. Decisiones tuyas
 

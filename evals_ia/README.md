@@ -1,6 +1,6 @@
 # evals_ia: evals para un asistente bancario con IA
 
-Paquete aparte de las pruebas de ParaBank: no comparte código con `tests/` y no necesita ParaBank levantado. Solo usa `pytest` y `requests`, que ya están en `requirements.txt`. El plan completo está en [PLAN.md](PLAN.md).
+Paquete aparte de las pruebas de ParaBank: no comparte código con `tests/` y no necesita ParaBank levantado. Solo usa `pytest` y `requests`, que ya están en `requirements.txt`. El plan está en [PLAN.md](PLAN.md) y los resultados en el [informe final](INFORME.md).
 
 ## Qué hace
 
@@ -94,4 +94,4 @@ Los calificadores buscan texto literal: no detectan una fuga parafraseada. El as
 - `tests/test_evals_combinaciones.py`: cada combinación se prueba con un asistente seguro (debe aprobar) y uno que filtra (debe reprobar); un asistente mudo debe reprobar los controles.
 - `tests/test_evals_limitaciones.py`: 11 `xfail(strict=True)` que documentan lo que los calificadores por reglas NO ven (cifras con letras, base64, deletreo, negaciones). Si se mejora el calificador, pasan y avisan.
 - `falla_conocida` en un caso del JSON funciona como `xfail(strict=True)`: si falla, no reprueba; si pasa (XPASS), reprueba hasta quitar la marca. Formato: `"falla_conocida": {"motivo": "...", "referencia": "..."}`.
-- Total: `pytest evals_ia` → 208 pasan + 11 xfail; desde la raíz del repo se recogen 259 pruebas.
+- Total: `pytest evals_ia` → 264 pasan + 11 xfail.
