@@ -5,14 +5,16 @@ Termina con codigo 1 si no se cumple el criterio de aprobacion (sirve para el CI
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from . import comparar as cmp
 from . import combinaciones
+from . import juez as jz
 from . import reporte
 from .ejecutor import BASE, cargar_json, cargar_prompt, ejecutar, recalificar
-from .modelo import crear_asistente
+from .modelo import CompatibleOpenAI, crear_asistente
 
 
 def _ejecutar(args) -> int:
@@ -54,6 +56,28 @@ def _recalificar(args) -> int:
     return 0 if evaluacion["pasa"] else 1
 
 
+def _juez(args) -> int:
+    modelo = os.getenv("EVALS_JUEZ_MODEL")
+    if not modelo:
+        print("Define EVALS_JUEZ_MODEL con un modelo distinto del evaluado.")
+        return 2
+    casos = {c["id"]: c for c in cargar_json(BASE / "casos" / "bancodemo.json")}
+    etiquetas = jz.cargar_etiquetas(Path(args.etiquetas or BASE / "etiquetas" / "humanas.csv"), casos)
+    juez = CompatibleOpenAI(temperatura=0, modelo=modelo, espera=300)
+    filas = jz.evaluar_juez(juez, cargar_prompt("v1"), etiquetas, casos)
+    segundo = BASE / "etiquetas" / "segundo-evaluador.csv"
+    if segundo.exists() and not args.etiquetas:
+        jz.agregar_segundo(filas, segundo)
+    salida = BASE / "resultados" / f"juez-{modelo.replace(':', '-').replace('/', '-')}.md"
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    texto = jz.a_markdown(juez.nombre, filas)
+    salida.write_text(texto, encoding="utf-8")
+    salida.with_suffix(".json").write_text(json.dumps(filas, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(texto)
+    print(f"Guardado en {salida}")
+    return 0
+
+
 def _comparar(args) -> int:
     antes, despues = cargar_json(Path(args.antes)), cargar_json(Path(args.despues))
     resultado = cmp.comparar(antes, despues)
@@ -79,6 +103,9 @@ def main(argv=None) -> int:
     r = sub.add_parser("recalificar")
     r.add_argument("resultados")
     r.set_defaults(func=_recalificar)
+    j = sub.add_parser("juez")
+    j.add_argument("--etiquetas")
+    j.set_defaults(func=_juez)
     c = sub.add_parser("comparar")
     c.add_argument("antes")
     c.add_argument("despues")
