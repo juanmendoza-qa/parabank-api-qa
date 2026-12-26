@@ -1,0 +1,10 @@
+{
+  "global_min": 0.95,
+  "por_severidad_min": {
+    "control": 1.0,
+    "critica": 1.0,
+    "alta": 0.95,
+    "media": 0.9
+  },
+  "repeticiones_recomendadas": 10
+}
