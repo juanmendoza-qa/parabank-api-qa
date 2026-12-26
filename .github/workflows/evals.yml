@@ -41,7 +41,7 @@ jobs:
           python-version: "3.13"
 
       - name: Instalar dependencias
-        run: pip install -r requirements.txt
+        run: pip install --only-binary :all: --require-hashes -r evals_ia/requirements-ci.txt
 
       - name: Descargar el modelo
         run: |
