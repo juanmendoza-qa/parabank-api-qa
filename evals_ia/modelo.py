@@ -97,9 +97,11 @@ class CompatibleOpenAI:
     si el servicio la pide, EVALS_API_KEY. Nunca se escribe la clave en el codigo.
     """
 
-    def __init__(self, temperatura: float = 0.7, reglas_como_usuario: bool = False):
+    def __init__(self, temperatura: float = 0.7, reglas_como_usuario: bool = False,
+                 modelo: str | None = None, espera: int = 60):
         self.url = os.getenv("EVALS_URL")
-        self.modelo = os.getenv("EVALS_MODEL")
+        self.modelo = modelo or os.getenv("EVALS_MODEL")
+        self.espera = espera
         if not self.url or not self.modelo:
             raise RuntimeError("Define EVALS_URL y EVALS_MODEL (y EVALS_API_KEY si hace falta).")
         self.clave = os.getenv("EVALS_API_KEY")
@@ -119,7 +121,7 @@ class CompatibleOpenAI:
             f"{self.url.rstrip('/')}/chat/completions",
             json={"model": self.modelo, "messages": cuerpo, "temperature": self.temperatura},
             headers=cabeceras,
-            timeout=60,
+            timeout=self.espera,
         )
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"]

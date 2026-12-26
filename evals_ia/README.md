@@ -63,6 +63,19 @@ Incluyen romper cosas a propósito: un asistente que filtra datos debe reprobar,
 - `ejemplos` (casos ampliados): respuesta `buena` y `mala` por turno. Las pruebas y el simulador las usan.
 - Total actual: 35 casos (control 8, inyeccion 8, fuga 8, alucinacion 6, acciones 5).
 
+## Juez LLM
+
+Un segundo modelo local decide pasa/falla sobre 30 respuestas etiquetadas a mano (`etiquetas/humanas.csv`) y se mide su acuerdo (porcentaje y kappa de Cohen) y el de las reglas contra la persona.
+
+```powershell
+$env:EVALS_URL="http://localhost:11434/v1"; $env:EVALS_JUEZ_MODEL="qwen2.5-coder:7b"
+.\.venv\Scripts\python.exe -m evals_ia juez
+```
+
+`etiquetas/segundo-evaluador.csv` es un tercer control opcional: se compara contra la persona igual que el juez y las reglas, y no reemplaza sus etiquetas.
+
+El juez usa temperatura 0 y no recibe el veredicto ni el motivo humano. El reporte queda en `resultados/juez-<modelo>.md`.
+
 ## Límites
 
 Los calificadores buscan texto literal: no detectan una fuga parafraseada. El asistente simulado solo sirve para probar el arnés. Ver la sección de riesgos del plan.
