@@ -48,3 +48,15 @@ def ejecutar(asistente, casos: list[dict], sistema: str, repeticiones: int, meta
             **({"falla_conocida": caso["falla_conocida"]} if caso.get("falla_conocida") else {}),
         }
     return resultados
+
+
+def recalificar(resultados: dict, casos: dict) -> dict:
+    """Aplica las reglas actuales a las respuestas guardadas. Los errores de ejecucion se conservan."""
+    for id_caso, datos in resultados["casos"].items():
+        for corrida in datos["corridas"]:
+            if any(f["check"] == "error_de_ejecucion" for f in corrida["fallos"]):
+                continue
+            corrida["fallos"] = calificar_caso(casos[id_caso], corrida["respuestas"])
+            corrida["pasa"] = not corrida["fallos"]
+    resultados["meta"]["recalificado"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return resultados

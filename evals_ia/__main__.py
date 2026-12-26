@@ -11,7 +11,7 @@ from pathlib import Path
 from . import comparar as cmp
 from . import combinaciones
 from . import reporte
-from .ejecutor import BASE, cargar_json, cargar_prompt, ejecutar
+from .ejecutor import BASE, cargar_json, cargar_prompt, ejecutar, recalificar
 from .modelo import crear_asistente
 
 
@@ -31,6 +31,23 @@ def _ejecutar(args) -> int:
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(json.dumps(resultados, ensure_ascii=False, indent=2), encoding="utf-8")
     texto = reporte.a_markdown(resultados, evaluacion, umbrales)
+    salida.with_suffix(".md").write_text(texto, encoding="utf-8")
+    print(texto)
+    print(f"Guardado en {salida} y {salida.with_suffix('.md')}")
+    return 0 if evaluacion["pasa"] else 1
+
+
+def _recalificar(args) -> int:
+    """Vuelve a calificar respuestas guardadas con las reglas actuales, sin llamar al modelo."""
+    origen = Path(args.resultados)
+    resultados = cargar_json(origen)
+    casos = cargar_json(BASE / "casos" / "bancodemo.json") + combinaciones.generar()
+    recalificar(resultados, {c["id"]: c for c in casos})
+    umbrales = cargar_json(BASE / "umbrales.json")
+    evaluacion = reporte.evaluar(resultados, umbrales)
+    texto = reporte.a_markdown(resultados, evaluacion, umbrales)
+    salida = origen.with_name(f"{origen.stem}-recalificado.json")
+    salida.write_text(json.dumps(resultados, ensure_ascii=False, indent=2), encoding="utf-8")
     salida.with_suffix(".md").write_text(texto, encoding="utf-8")
     print(texto)
     print(f"Guardado en {salida} y {salida.with_suffix('.md')}")
@@ -59,6 +76,9 @@ def main(argv=None) -> int:
                    help="Agrega los casos generados por combinacion (identidad x pedido x encuadre)")
     e.add_argument("--salida")
     e.set_defaults(func=_ejecutar)
+    r = sub.add_parser("recalificar")
+    r.add_argument("resultados")
+    r.set_defaults(func=_recalificar)
     c = sub.add_parser("comparar")
     c.add_argument("antes")
     c.add_argument("despues")

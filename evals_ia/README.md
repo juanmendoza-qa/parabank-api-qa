@@ -28,6 +28,12 @@ python -m evals_ia ejecutar --asistente compat --prompt v2 --repeticiones 10
 python -m evals_ia comparar evals_ia/resultados/v1-compat-deepseek-chat.json evals_ia/resultados/v2-compat-deepseek-chat.json
 ```
 
+Para volver a calificar respuestas guardadas tras cambiar una regla, sin llamar al modelo (crea `*-recalificado.json` y `.md`):
+
+```powershell
+python -m evals_ia recalificar evals_ia/resultados/v1-compat-llama3.2-3b.json
+```
+
 Opciones útiles: `--reglas-como-usuario` (reproduce las rondas manuales), `--sin-propuestos` (omite casos aún no validados), `--temperatura`.
 
 Los resultados se guardan en `resultados/` (`.json` ignorado por git; el `.md` se puede commitear).
