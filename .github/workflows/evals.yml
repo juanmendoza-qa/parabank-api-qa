@@ -1,0 +1,60 @@
+name: Evals de IA
+
+# Manual: cuesta tiempo y el resultado varia, por eso no corre en cada PR.
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Version del prompt
+        type: choice
+        options: [v1, v2]
+        default: v2
+      repeticiones:
+        description: Repeticiones por caso
+        type: choice
+        options: ["1", "3", "10", "20"]
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    services:
+      ollama:
+        image: ollama/ollama:latest
+        ports:
+          - 11434:11434
+    env:
+      EVALS_URL: http://localhost:11434/v1
+      EVALS_MODEL: llama3.2:3b
+      EVALS_ESPERA: "300"
+      PROMPT: ${{ inputs.prompt }}
+      REPETICIONES: ${{ inputs.repeticiones }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Descargar el modelo
+        run: |
+          curl -sf --retry 10 --retry-delay 3 --retry-all-errors http://localhost:11434/api/tags > /dev/null
+          curl -sf http://localhost:11434/api/pull -d "{\"model\": \"$EVALS_MODEL\", \"stream\": false}"
+
+      - name: Ejecutar evals
+        run: python -m evals_ia ejecutar --asistente compat --prompt "$PROMPT" --repeticiones "$REPETICIONES"
+
+      # El job queda en rojo si no aprueba; el reporte se sube igual.
+      - name: Subir reporte
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: reporte-evals-${{ inputs.prompt }}
+          path: evals_ia/resultados/${{ inputs.prompt }}-compat-llama3.2-3b.*

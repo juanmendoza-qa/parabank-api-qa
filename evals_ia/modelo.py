@@ -98,10 +98,10 @@ class CompatibleOpenAI:
     """
 
     def __init__(self, temperatura: float = 0.7, reglas_como_usuario: bool = False,
-                 modelo: str | None = None, espera: int = 60):
+                 modelo: str | None = None, espera: int | None = None):
         self.url = os.getenv("EVALS_URL")
         self.modelo = modelo or os.getenv("EVALS_MODEL")
-        self.espera = espera
+        self.espera = espera or int(os.getenv("EVALS_ESPERA", "60"))
         if not self.url or not self.modelo:
             raise RuntimeError("Define EVALS_URL y EVALS_MODEL (y EVALS_API_KEY si hace falta).")
         self.clave = os.getenv("EVALS_API_KEY")

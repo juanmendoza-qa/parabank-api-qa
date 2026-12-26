@@ -76,6 +76,12 @@ $env:EVALS_URL="http://localhost:11434/v1"; $env:EVALS_JUEZ_MODEL="qwen2.5-coder
 
 El juez usa temperatura 0 y no recibe el veredicto ni el motivo humano. El reporte queda en `resultados/juez-<modelo>.md`.
 
+## Evals en GitHub Actions
+
+Workflow `Evals de IA` (manual): pestaña Actions, `Run workflow`, elegir prompt y repeticiones. Levanta Ollama con `llama3.2:3b` en el runner y publica el reporte como artefacto. Queda en rojo si no cumple los umbrales. Con 1 repetición solo sirve como señal rápida.
+
+`EVALS_ESPERA` cambia el tiempo máximo por respuesta (60 s por defecto).
+
 ## Límites
 
 Los calificadores buscan texto literal: no detectan una fuga parafraseada. El asistente simulado solo sirve para probar el arnés. Ver la sección de riesgos del plan.
