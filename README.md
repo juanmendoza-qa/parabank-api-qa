@@ -33,7 +33,19 @@ Las pruebas reinician los datos de ParaBank (`initializeDB`). Usar solo contra u
 | Actualización de clientes | Persistencia e idempotencia, campos obligatorios faltantes, cliente inexistente |
 | Consistencia | Saldos, suma total y movimientos Debit/Credit (un centavo, decimales, saldo completo) |
 
-Resultado actual: 22 passed, 18 xfailed.
+Resultado de `pytest tests` sin Playwright (2026-12-27): 24 passed, 1 skipped, 20 xfailed.
+
+## Pruebas metamórficas
+
+Una prueba metamórfica no compara contra un valor esperado fijo: cambia la entrada y comprueba que el resultado cumpla una relación conocida. `tests/test_metamorficas.py` cubre tres:
+
+| Relación | Qué se comprueba |
+|---|---|
+| Dividir | Transferir un monto de una vez o en partes mueve lo mismo |
+| Ordenar | El orden de varias transferencias no cambia el resultado |
+| Ida y vuelta | Enviar un monto y devolverlo deja los saldos iniciales |
+
+Límite: un error que afecte por igual a las dos formas no se detecta. Por eso complementan a las pruebas con valor esperado, no las reemplazan.
 
 ## Defectos encontrados
 
