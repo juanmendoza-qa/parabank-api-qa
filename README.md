@@ -2,6 +2,23 @@
 
 Pruebas de API de transferencias y saldos sobre ParaBank en Docker.
 
+## Dónde está cada herramienta
+
+Cada herramienta tiene su propia rama, para ubicar rápido su código.
+
+| Herramienta | Qué hay | Rama | Carpeta |
+|---|---|---|---|
+| pytest y requests | Transferencias, consultas, clientes y consistencia | `main` | `tests/` |
+| Playwright | Interfaz web | [feat/playwright](https://github.com/juanmendoza-qa/parabank-api-qa/tree/feat/playwright) | `tests/test_interfaz.py` |
+| Cypress | Interfaz web con una segunda herramienta y pipeline propio | [feat/cypress](https://github.com/juanmendoza-qa/parabank-api-qa/tree/feat/cypress) | `cypress-ui/` (solo en esa rama) |
+| Postman y Newman | Colección de transferencias y consultas | [test/postman](https://github.com/juanmendoza-qa/parabank-api-qa/tree/test/postman) | `postman/` |
+| k6 | Prueba de carga y reporte | `main` | `carga/` |
+| OWASP API Top 10 | Revisión de seguridad | [test/seguridad-api](https://github.com/juanmendoza-qa/parabank-api-qa/tree/test/seguridad-api) | `tests/test_seguridad.py` |
+| Autorización (BOLA) | Acceso entre usuarios | [test/autorizacion-bola](https://github.com/juanmendoza-qa/parabank-api-qa/tree/test/autorizacion-bola) | `tests/test_autorizacion.py` |
+| Evals de IA | Evaluación de un asistente bancario ficticio | [feat/evals-ia](https://github.com/juanmendoza-qa/parabank-api-qa/tree/feat/evals-ia) | `evals_ia/` |
+
+Salvo Cypress, todo está también en `main`. Las ramas se conservan como referencia; la versión más reciente es la de `main`.
+
 ## Levantar el entorno
 
 ```powershell
@@ -101,6 +118,15 @@ pytest tests/test_interfaz.py -v --headed --slowmo 500
 
 Si Playwright no está instalado, estas pruebas se omiten y el pipeline no se rompe.
 
+## Pruebas de interfaz por herramienta
+
+| Herramienta | Rama |
+|---|---|
+| Playwright | [feat/playwright](https://github.com/juanmendoza-qa/parabank-api-qa/tree/feat/playwright) |
+| Cypress | [feat/cypress](https://github.com/juanmendoza-qa/parabank-api-qa/tree/feat/cypress) |
+
+La rama de Cypress tiene 7 pruebas: 6 activas y 1 omitida por el defecto [#21](https://github.com/juanmendoza-qa/parabank-api-qa/issues/21). No está fusionada con `main` a propósito y tiene su propio pipeline.
+
 ## Observaciones
 
 - La especificación OpenAPI declara solo respuestas `default`, sin códigos de éxito ni de error.
@@ -125,6 +151,17 @@ La primera petición reinicia los datos: usar solo contra un entorno local o de 
 | Pipeline | Sí | No, ejecución manual |
 
 Resultado de Newman contra ParaBank local (2026-12-05): 29 verificaciones, 22 correctas y 7 fallidas. Las fallas corresponden a los defectos [#1](https://github.com/juanmendoza-qa/parabank-api-qa/issues/1), [#2](https://github.com/juanmendoza-qa/parabank-api-qa/issues/2) y [#3](https://github.com/juanmendoza-qa/parabank-api-qa/issues/3).
+
+## Evals de un asistente de IA
+
+`evals_ia/` evalúa un asistente bancario **ficticio** (BancoDemo): inyección de prompts, fuga de datos, alucinaciones y acciones prohibidas. No necesita ParaBank.
+
+- 35 casos, repetidos 20 veces en las corridas principales con `llama3.2:3b` en local.
+- El prompt v2 subió los aciertos de 54,4 % a 65,9 %. El mínimo exigido es 95 %, así que **el asistente no aprueba**.
+- También se puso a prueba a los calificadores: una revisión manual encontró 15 aprobados falsos, y se corrigieron las reglas.
+- El workflow manual `Evals de IA` termina en rojo cuando el asistente no alcanza los umbrales. Es el resultado esperado, no un pipeline roto.
+
+Método, límites y recomendaciones en el [informe final](evals_ia/INFORME.md). Proyecto desarrollado con apoyo de un asistente de IA. Antes de automatizar hubo una ronda manual: [reporte exploratorio](pruebas-ia/reporte-bancodemo.md).
 
 ## Pipeline
 
